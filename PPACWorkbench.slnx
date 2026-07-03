@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PPACWorkbench.App/PPACWorkbench.App.csproj" />
+    <Project Path="src/PPACWorkbench.Core/PPACWorkbench.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PPACWorkbench.Core.Tests/PPACWorkbench.Core.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,16 @@
+{
+  "$comment": "Production deployment settings applied on solution import via --settings-file. Generate the template with: pac solution create-settings --solution-zip <zip> --settings-file deployment-settings.prod.json, then fill in the production connection ids and environment variable values.",
+  "EnvironmentVariables": [
+    {
+      "SchemaName": "new_ExampleApiBaseUrl",
+      "Value": "https://api.example.com"
+    }
+  ],
+  "ConnectionReferences": [
+    {
+      "LogicalName": "new_sharedcommondataserviceforapps_ExampleConn",
+      "ConnectionId": "",
+      "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+    }
+  ]
+}

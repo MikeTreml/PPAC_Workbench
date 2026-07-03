@@ -1,0 +1,29 @@
+# Reusable "labeled backup" step set. Include before any operation that overwrites
+# an environment so there is always a named restore point.
+#
+# Usage:
+#   - template: templates/backup-step.yml
+#     parameters:
+#       serviceConnection: $(ppSpnServiceConnection)
+#       environmentUrl: $(environmentUrl)
+#       label: 'pre-refresh-$(Build.BuildNumber)'
+
+parameters:
+  - name: serviceConnection
+    type: string
+  - name: environmentUrl
+    type: string
+  - name: label
+    type: string
+
+steps:
+  - task: PowerPlatformToolInstaller@2
+    displayName: Install Power Platform CLI
+
+  - task: PowerPlatformBackupEnvironment@2
+    displayName: 'Backup ${{ parameters.environmentUrl }}'
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: ${{ parameters.serviceConnection }}
+      Environment: ${{ parameters.environmentUrl }}
+      BackupLabel: ${{ parameters.label }}

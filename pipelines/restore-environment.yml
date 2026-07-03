@@ -1,0 +1,59 @@
+# Restore an environment from a backup - the companion to backup-environment.yml.
+#
+# Restore is destructive (the target's current data is replaced), so this is a
+# manual pipeline behind an approval gate on the PROD-Restore ADO Environment.
+# Restore either the latest backup or a specific point-in-time.
+#
+# Which environment: set `environmentUrl` in the bound pp-env-* variable group.
+
+trigger: none
+
+parameters:
+  - name: restoreType
+    displayName: Restore point
+    type: string
+    default: Latest
+    values:
+      - Latest
+      - PointInTime
+  - name: restoreTimeStamp
+    displayName: 'Backup datetime (PointInTime only, e.g. 06/30/2026 14:00)'
+    type: string
+    default: ' '
+  - name: targetEnvironmentUrl
+    displayName: 'Target env (blank = restore in place onto the source)'
+    type: string
+    default: ' '
+
+variables:
+  - group: pp-common
+  - group: pp-env-prod
+
+stages:
+  - stage: Restore
+    displayName: Restore environment
+    jobs:
+      - deployment: RestoreEnvironment
+        displayName: Restore from backup
+        environment: 'PROD-Restore'          # ADO Environment with an approval check
+        pool:
+          vmImage: windows-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: PowerPlatformToolInstaller@2
+                  displayName: Install Power Platform CLI
+
+                - task: PowerPlatformRestoreEnvironment@2
+                  displayName: Restore ${{ parameters.restoreType }} backup
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: $(ppSpnServiceConnection)
+                    # Environment is the SOURCE being restored from; TargetEnvironmentUrl is where
+                    # the backup lands (blank = restore in place onto the source).
+                    Environment: $(environmentUrl)
+                    RestoreLatestBackup: ${{ eq(parameters.restoreType, 'Latest') }}
+                    TargetEnvironmentUrl: ${{ replace(parameters.targetEnvironmentUrl, ' ', '') }}
+                    ${{ if eq(parameters.restoreType, 'PointInTime') }}:
+                      RestoreTimeStamp: ${{ parameters.restoreTimeStamp }}

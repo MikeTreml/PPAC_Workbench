@@ -1,0 +1,13 @@
+{
+  "$comment": "Pinned Dynamics 365 application packages for the update-ring pipeline. Format matches the PowerPlatformInstallApplication 'application list' input. Replace the applicationName values (unique names) with the apps you manage. Find unique names via the Apps page in PPAC Workbench or 'pac application list'.",
+  "applications": [
+    {
+      "applicationName": "msdyn_FieldServiceSolution",
+      "applicationUniqueName": "msdyn_FieldServiceSolution"
+    },
+    {
+      "applicationName": "msdyn_ExampleSecondApp",
+      "applicationUniqueName": "msdyn_ExampleSecondApp"
+    }
+  ]
+}

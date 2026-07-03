@@ -1,0 +1,91 @@
+# CI/CD for the PPAC Workbench app (this repo's root). Builds and tests on every PR;
+# on main it also publishes a self-contained Windows build as a downloadable artifact.
+#
+# WPF requires a Windows agent. The app depends on the PowerShell SDK, so the publish
+# is self-contained *folder* (not single-file) - single-file fights that dependency.
+
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+variables:
+  buildConfiguration: Release
+  solution: PPACWorkbench.slnx
+  appProject: src/PPACWorkbench.App/PPACWorkbench.App.csproj
+  runtimeId: win-x64
+
+stages:
+  - stage: BuildTest
+    displayName: Build and test
+    jobs:
+      - job: BuildTest
+        pool:
+          vmImage: windows-latest
+        steps:
+          - task: UseDotNet@2
+            displayName: Use .NET 8 SDK
+            inputs:
+              packageType: sdk
+              version: 8.0.x
+
+          - task: DotNetCoreCLI@2
+            displayName: Restore
+            inputs:
+              command: restore
+              projects: $(solution)
+
+          - task: DotNetCoreCLI@2
+            displayName: Build
+            inputs:
+              command: build
+              projects: $(solution)
+              arguments: '--configuration $(buildConfiguration) --no-restore'
+
+          - task: DotNetCoreCLI@2
+            displayName: Test
+            inputs:
+              command: test
+              projects: 'tests/**/*.csproj'
+              arguments: '--configuration $(buildConfiguration) --no-build --logger trx'
+              publishTestResults: true
+
+  - stage: Publish
+    displayName: Publish self-contained build
+    dependsOn: BuildTest
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: Publish
+        pool:
+          vmImage: windows-latest
+        steps:
+          - task: UseDotNet@2
+            displayName: Use .NET 8 SDK
+            inputs:
+              packageType: sdk
+              version: 8.0.x
+
+          - task: DotNetCoreCLI@2
+            displayName: Publish self-contained ($(runtimeId))
+            inputs:
+              command: publish
+              publishWebProjects: false
+              zipAfterPublish: true
+              modifyOutputPath: true
+              projects: $(appProject)
+              arguments: >-
+                --configuration $(buildConfiguration)
+                --runtime $(runtimeId)
+                --self-contained true
+                -p:PublishSingleFile=false
+                -p:Version=$(Build.BuildNumber)
+                --output $(Build.ArtifactStagingDirectory)
+
+          - task: PublishBuildArtifacts@1
+            displayName: Publish app artifact
+            inputs:
+              PathtoPublish: $(Build.ArtifactStagingDirectory)
+              ArtifactName: ppac-workbench-$(runtimeId)

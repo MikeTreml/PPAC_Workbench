@@ -1,0 +1,75 @@
+# Unified package deploy - the pipeline twin of the Unified Packages page.
+#
+# Converts an AX deployable runtime ZIP to a unified package with ModelUtil, then
+# deploys TemplatePackage.dll with pac package deploy. The convert step needs a
+# self-hosted agent that has C:\AOSService\PackagesLocalDirectory\bin\ModelUtil.exe;
+# only the deploy step can run on a hosted agent.
+#
+# Provide the deployable ZIP as a pipeline resource/artifact, or point
+# deployableZipPath at a path on the self-hosted agent.
+
+trigger: none
+
+parameters:
+  - name: deployableZipPath
+    displayName: Full path to the AX deployable runtime ZIP (on the self-hosted agent)
+    type: string
+  - name: modelUtilPath
+    displayName: ModelUtil.exe path
+    type: string
+    default: 'C:\AOSService\PackagesLocalDirectory\bin\ModelUtil.exe'
+
+variables:
+  - group: pp-common
+  - group: pp-env-prod
+  - name: unifiedOutputPath
+    value: '$(Agent.TempDirectory)\Uni'
+  - name: templatePackage
+    value: '$(Agent.TempDirectory)\Uni\TemplatePackage.dll'
+
+stages:
+  - stage: ConvertAndDeploy
+    displayName: Convert and deploy unified package
+    jobs:
+      - deployment: Deploy
+        displayName: ModelUtil convert + pac package deploy
+        environment: 'PROD-Deploy'          # ADO Environment with an approval check
+        pool:
+          name: SelfHosted-FnO             # self-hosted pool with ModelUtil available
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: PowerPlatformToolInstaller@2
+                  displayName: Install Power Platform CLI
+
+                # Restore point before deploying to the environment.
+                - task: PowerPlatformBackupEnvironment@2
+                  displayName: Backup target
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: $(ppSpnServiceConnection)
+                    Environment: $(environmentUrl)
+                    BackupLabel: 'pre-unified-deploy-$(Build.BuildNumber)'
+
+                - task: PowerShell@2
+                  displayName: Convert deployable ZIP to unified package
+                  inputs:
+                    targetType: inline
+                    script: |
+                      New-Item -ItemType Directory -Force -Path "$(unifiedOutputPath)" | Out-Null
+                      & "${{ parameters.modelUtilPath }}" -convertToUnifiedPackage `
+                        -file="${{ parameters.deployableZipPath }}" `
+                        -outputpath="$(unifiedOutputPath)"
+                      if ($LASTEXITCODE -ne 0) { throw "ModelUtil conversion failed with exit code $LASTEXITCODE" }
+                      if (-not (Test-Path "$(templatePackage)")) { throw "TemplatePackage.dll was not produced by ModelUtil" }
+
+                - task: PowerPlatformDeployPackage@2
+                  displayName: Deploy unified package
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: $(ppSpnServiceConnection)
+                    Environment: $(environmentUrl)
+                    PackageFile: $(templatePackage)

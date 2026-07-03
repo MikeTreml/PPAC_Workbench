@@ -1,0 +1,73 @@
+# Dynamics 365 app update ring - the pipeline twin of the Apps queue page.
+#
+# Installs/updates a pinned, version-controlled list of application packages in
+# sandbox on a schedule, then in production after an approval gate. The app list
+# lives in config/app-list.json so "what got updated where" is in git.
+
+trigger: none
+
+schedules:
+  - cron: "0 6 * * 1"            # Mondays 06:00 UTC
+    displayName: Weekly app update ring
+    branches:
+      include: [main]
+    always: true
+
+variables:
+  - group: pp-common
+  - group: pp-env-uat
+  - group: pp-env-prod
+  # Both env groups define `environmentUrl`; alias them explicitly to avoid a clash.
+  - name: sandboxEnvironmentUrl
+    value: https://yourorg-uat.crm.dynamics.com
+  - name: prodEnvironmentUrl
+    value: https://yourorg.crm.dynamics.com
+  - name: appListPath
+    value: '$(Build.SourcesDirectory)/pipelines/config/app-list.json'
+
+stages:
+  - stage: Sandbox
+    displayName: Update apps in sandbox
+    jobs:
+      - job: InstallSandbox
+        pool:
+          vmImage: windows-latest
+        steps:
+          - task: PowerPlatformToolInstaller@2
+            displayName: Install Power Platform CLI
+
+          - task: PowerPlatformInstallApplication@2
+            displayName: Install/update apps (sandbox)
+            inputs:
+              authenticationType: PowerPlatformSPN
+              PowerPlatformSPN: $(ppSpnServiceConnection)
+              Environment: $(sandboxEnvironmentUrl)
+              ApplicationList: $(appListPath)
+
+  - stage: Production
+    displayName: Update apps in production
+    dependsOn: Sandbox
+    condition: succeeded()
+    jobs:
+      - deployment: InstallProd
+        displayName: Install/update apps (prod)
+        environment: 'PROD-Deploy'          # ADO Environment with an approval check
+        pool:
+          vmImage: windows-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: templates/backup-step.yml
+                  parameters:
+                    serviceConnection: $(ppSpnServiceConnection)
+                    environmentUrl: $(prodEnvironmentUrl)
+                    label: 'pre-app-update-$(Build.BuildNumber)'
+
+                - task: PowerPlatformInstallApplication@2
+                  displayName: Install/update apps (prod)
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: $(ppSpnServiceConnection)
+                    Environment: $(prodEnvironmentUrl)
+                    ApplicationList: $(appListPath)

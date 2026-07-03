@@ -1,0 +1,54 @@
+# Governance drift enforcement - scheduled re-assertion of the baseline.
+#
+# Re-applies the managed-environment protection level (and could be extended to org
+# settings) from the variable groups across all managed environments. Anything a
+# person hand-changed drifts back to baseline on the next run. Runs unattended;
+# there is no approval gate because it only re-asserts the declared baseline.
+
+trigger: none
+
+schedules:
+  - cron: "0 3 * * *"           # daily 03:00 UTC
+    displayName: Daily governance enforcement
+    branches:
+      include: [main]
+    always: true
+
+variables:
+  - group: pp-common
+
+# One matrix leg per environment. Each references its own variable group for the
+# URL and desired protection level, so adding an environment is a two-line change.
+stages:
+  - stage: Enforce
+    displayName: Enforce governance baseline
+    jobs:
+      - job: Uat
+        displayName: UAT
+        pool: { vmImage: windows-latest }
+        variables: [ { group: pp-env-uat } ]
+        steps:
+          - task: PowerPlatformToolInstaller@2
+            displayName: Install Power Platform CLI
+          - task: PowerPlatformSetGovernanceConfig@2
+            displayName: Re-apply governance (UAT)
+            inputs:
+              authenticationType: PowerPlatformSPN
+              PowerPlatformSPN: $(ppSpnServiceConnection)
+              Environment: $(environmentUrl)
+              ProtectionLevel: $(governanceProtectionLevel)
+
+      - job: Prod
+        displayName: PROD
+        pool: { vmImage: windows-latest }
+        variables: [ { group: pp-env-prod } ]
+        steps:
+          - task: PowerPlatformToolInstaller@2
+            displayName: Install Power Platform CLI
+          - task: PowerPlatformSetGovernanceConfig@2
+            displayName: Re-apply governance (PROD)
+            inputs:
+              authenticationType: PowerPlatformSPN
+              PowerPlatformSPN: $(ppSpnServiceConnection)
+              Environment: $(environmentUrl)
+              ProtectionLevel: $(governanceProtectionLevel)

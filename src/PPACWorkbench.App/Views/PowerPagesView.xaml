@@ -1,0 +1,113 @@
+<UserControl x:Class="PPACWorkbench.App.Views.PowerPagesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Power Pages" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock Margin="0,4,0,8"
+                       Text="Download/upload Power Pages website content and code sites (pac pages) for the environment selected in the header." />
+            <WrapPanel>
+                <Button Content="List Websites" Command="{Binding ListSitesCommand}" />
+                <Button Content="Cancel" Command="{Binding CancelOperationCommand}" />
+            </WrapPanel>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="860" HorizontalAlignment="Left">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="160" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Website id" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <TextBox Width="340" Text="{Binding WebSiteId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox Width="140" Margin="8,0,0,8"
+                                  ItemsSource="{Binding ModelVersions}" SelectedItem="{Binding ModelVersion, Mode=TwoWay}"
+                                  ToolTip="Website data model version" />
+                    </StackPanel>
+                </Grid>
+
+                <Expander Header="Website content" IsExpanded="True" Margin="0,4">
+                    <Grid Margin="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Download to" />
+                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding DownloadPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <CheckBox Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="8,0,8,8" Content="Overwrite"
+                                  IsChecked="{Binding OverwriteDownload}" />
+                        <Button Grid.Row="0" Grid.Column="3" Content="Download" Command="{Binding DownloadCommand}" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="Upload from" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding UploadPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseUploadPathCommand}" />
+                        <Button Grid.Row="1" Grid.Column="3" Content="Upload" Command="{Binding UploadCommand}" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="Deployment profile" />
+                        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+                            <TextBox Width="200" Text="{Binding DeploymentProfile, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Optional; pac defaults to 'default'" />
+                            <CheckBox VerticalAlignment="Center" Margin="12,0,0,8" Content="Force upload all"
+                                      IsChecked="{Binding ForceUploadAll}" />
+                        </StackPanel>
+                    </Grid>
+                </Expander>
+
+                <Expander Header="Code site" Margin="0,4">
+                    <Grid Margin="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Download to" />
+                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding CodeSiteDownloadPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Grid.Row="0" Grid.Column="3" Content="Download Code Site" Command="{Binding DownloadCodeSiteCommand}" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="Upload root path" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CodeSiteRootPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseCodeSiteRootCommand}" />
+                        <Button Grid.Row="1" Grid.Column="3" Content="Upload Code Site" Command="{Binding UploadCodeSiteCommand}" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="Compiled path / site" />
+                        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+                            <TextBox Width="280" Text="{Binding CodeSiteCompiledPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Optional location of compiled code" />
+                            <TextBox Width="200" Margin="8,0,0,8" Text="{Binding CodeSiteName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Optional site name" />
+                        </StackPanel>
+                    </Grid>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+
+        <TextBlock Grid.Row="2" FontWeight="SemiBold" Text="{Binding Status}" />
+    </Grid>
+</UserControl>

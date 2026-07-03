@@ -1,0 +1,81 @@
+# Refresh a sandbox from another environment (e.g. UAT from PROD).
+#
+# The copy itself is one task; the value of the pipeline is the guardrails around
+# it: a labeled backup of the target before it is overwritten, an approval gate on
+# the target ADO Environment, and the post-copy hygiene (governance + team access)
+# that is easy to forget when copying by hand.
+
+trigger: none
+
+parameters:
+  - name: copyType
+    displayName: Copy type
+    type: string
+    default: MinimalCopy
+    values:
+      - MinimalCopy
+      - FullCopy
+
+variables:
+  - group: pp-common
+  # Two per-env groups would both define `environmentUrl` and collide, so the
+  # source/target URLs are set explicitly here. Point them at your environments,
+  # or mark them settable-at-queue-time in the pipeline UI. The team/governance
+  # values describe the TARGET and come from its variable group.
+  - group: pp-env-uat           # target: testTeamObjectId, testTeamName, governanceProtectionLevel
+  - name: sourceEnvironmentUrl
+    value: https://yourorg.crm.dynamics.com
+  - name: targetEnvironmentUrl
+    value: https://yourorg-uat.crm.dynamics.com
+
+stages:
+  - stage: Refresh
+    displayName: Refresh sandbox
+    jobs:
+      - deployment: CopyEnvironment
+        displayName: Copy source onto target
+        environment: 'UAT-Refresh'          # ADO Environment with an approval check
+        pool:
+          vmImage: windows-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                # 1. Restore point on the target before it is overwritten.
+                - template: templates/backup-step.yml
+                  parameters:
+                    serviceConnection: $(ppSpnServiceConnection)
+                    environmentUrl: $(targetEnvironmentUrl)
+                    label: 'pre-refresh-$(Build.BuildNumber)'
+
+                # 2. The copy. MinimalCopy = schema/customizations only; FullCopy = data too.
+                - task: PowerPlatformCopyEnvironment@2
+                  displayName: Copy $(sourceEnvironmentUrl) -> $(targetEnvironmentUrl)
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: $(ppSpnServiceConnection)
+                    Environment: $(sourceEnvironmentUrl)
+                    TargetEnvironmentUrl: $(targetEnvironmentUrl)
+                    CopyType: ${{ parameters.copyType }}
+
+                # 3. Post-copy hygiene: re-assert governance and grant test-team access,
+                #    both of which the copy can reset to the source's values.
+                - task: PowerPlatformSetGovernanceConfig@2
+                  displayName: Re-apply governance on target
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: $(ppSpnServiceConnection)
+                    Environment: $(targetEnvironmentUrl)
+                    ProtectionLevel: $(governanceProtectionLevel)
+
+                - task: PowerPlatformAssignGroup@2
+                  displayName: Grant test team access
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: $(ppSpnServiceConnection)
+                    Environment: $(targetEnvironmentUrl)
+                    Group: $(testTeamObjectId)
+                    GroupName: $(testTeamName)
+                    Role: 'System Administrator'
+                    TeamType: 'AadSecurityGroup'
+                    MembershipType: 'Members'

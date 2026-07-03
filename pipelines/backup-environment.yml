@@ -1,0 +1,39 @@
+# Labeled manual backup of a Power Platform environment.
+#
+# Microsoft already takes continuous system backups (7-28 day retention), so the
+# value here is a NAMED restore point taken on a schedule and before deployments -
+# you restore to a label, not a hunted-for timestamp. Also usable as the first
+# stage of any deployment pipeline via templates/backup-step.yml.
+#
+# Which environment: set `environmentUrl` in the pp-env-* variable group this
+# pipeline is bound to. To back up a different environment, either point the
+# pipeline at a different variable group or override `environmentUrl` at queue time
+# (Variables can be marked "settable at queue time" in the pipeline UI).
+
+trigger: none
+
+schedules:
+  - cron: "0 2 * * 1-5"           # weekdays 02:00 UTC
+    displayName: Weekday labeled backup
+    branches:
+      include: [main]
+    always: true
+
+variables:
+  - group: pp-common
+  - group: pp-env-prod
+
+pool:
+  vmImage: windows-latest
+
+steps:
+  - task: PowerPlatformToolInstaller@2
+    displayName: Install Power Platform CLI
+
+  - task: PowerPlatformBackupEnvironment@2
+    displayName: Take labeled backup
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: $(ppSpnServiceConnection)
+      Environment: $(environmentUrl)
+      BackupLabel: 'ado-$(Build.DefinitionName)-$(Build.BuildNumber)'

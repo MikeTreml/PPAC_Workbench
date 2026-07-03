@@ -1,0 +1,92 @@
+# Solution CD - promote the managed solution artifact from CI to test, then prod.
+#
+# Imports with a per-environment deployment settings file (connection references +
+# environment variables), uses stage-and-upgrade so the prior version is upgraded
+# rather than layered, and gates prod behind an approval.
+
+trigger: none
+
+# Consume the artifact produced by solution-ci.yml.
+resources:
+  pipelines:
+    - pipeline: solutionCi
+      source: solution-ci          # name of the CI pipeline in ADO
+      trigger:
+        branches:
+          include: [main]
+
+variables:
+  - group: pp-common
+  - group: pp-solution
+  - name: managedZip
+    value: '$(Pipeline.Workspace)/solutionCi/solution/$(solutionName)_managed.zip'
+
+stages:
+  - stage: Test
+    displayName: Import to test
+    jobs:
+      - deployment: ImportTest
+        environment: 'UAT-Deploy'
+        pool:
+          vmImage: windows-latest
+        variables:
+          - group: pp-env-uat
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self            # needed for the deployment settings file
+                - download: solutionCi
+                  artifact: solution
+
+                - task: PowerPlatformToolInstaller@2
+                  displayName: Install Power Platform CLI
+
+                - task: PowerPlatformImportSolution@2
+                  displayName: Import (stage and upgrade) to test
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: $(ppSpnServiceConnection)
+                    Environment: $(environmentUrl)
+                    SolutionInputFile: $(managedZip)
+                    StageAndUpgrade: true
+                    PublishCustomizationChanges: true
+                    UseDeploymentSettingsFile: true
+                    DeploymentSettingsFile: '$(Build.SourcesDirectory)/pipelines/config/deployment-settings.uat.json'
+
+  - stage: Prod
+    displayName: Import to production
+    dependsOn: Test
+    condition: succeeded()
+    jobs:
+      - deployment: ImportProd
+        environment: 'PROD-Deploy'        # approval check lives here
+        pool:
+          vmImage: windows-latest
+        variables:
+          - group: pp-env-prod
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self            # needed for the deployment settings file
+                - download: solutionCi
+                  artifact: solution
+
+                - template: templates/backup-step.yml
+                  parameters:
+                    serviceConnection: $(ppSpnServiceConnection)
+                    environmentUrl: $(environmentUrl)
+                    label: 'pre-solution-import-$(Build.BuildNumber)'
+
+                - task: PowerPlatformImportSolution@2
+                  displayName: Import (stage and upgrade) to prod
+                  inputs:
+                    authenticationType: PowerPlatformSPN
+                    PowerPlatformSPN: $(ppSpnServiceConnection)
+                    Environment: $(environmentUrl)
+                    SolutionInputFile: $(managedZip)
+                    StageAndUpgrade: true
+                    PublishCustomizationChanges: true
+                    UseDeploymentSettingsFile: true
+                    DeploymentSettingsFile: '$(Build.SourcesDirectory)/pipelines/config/deployment-settings.prod.json'

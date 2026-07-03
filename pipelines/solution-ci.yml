@@ -1,0 +1,56 @@
+# Solution CI - build a managed solution artifact from source and gate it on the
+# Power Apps Checker.
+#
+# This is the "build" half of solution ALM. It assumes solution source has been
+# unpacked into the repo (pack from source), producing a managed zip that the CD
+# pipeline promotes. If you instead export from a dev environment, swap the pack
+# step for a PowerPlatformExportSolution@2 + PowerPlatformUnpackSolution@2 pair.
+
+trigger:
+  branches:
+    include: [main]
+  paths:
+    include:
+      - 'solutions/**'          # adjust to where your unpacked solution source lives
+
+variables:
+  - group: pp-common
+  - group: pp-env-uat           # Checker runs against a real environment
+  - group: pp-solution
+  - name: sourceFolder
+    value: '$(Build.SourcesDirectory)/solutions/$(solutionName)'
+  - name: managedZip
+    value: '$(Build.ArtifactStagingDirectory)/$(solutionName)_managed.zip'
+  - name: checkerOutput
+    value: '$(Build.ArtifactStagingDirectory)/checker'
+
+pool:
+  vmImage: windows-latest
+
+steps:
+  - task: PowerPlatformToolInstaller@2
+    displayName: Install Power Platform CLI
+
+  - task: PowerPlatformPackSolution@2
+    displayName: Pack managed solution from source
+    inputs:
+      SolutionSourceFolder: $(sourceFolder)
+      SolutionOutputFile: $(managedZip)
+      SolutionType: Managed
+
+  - task: PowerPlatformChecker@2
+    displayName: Run Power Apps Checker (fail on Critical/High)
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: $(ppSpnServiceConnection)
+      FilesToAnalyze: $(managedZip)
+      RuleSet: '0ad12346-e108-40b8-a956-9a8f95ea18c9'   # Solution Checker ruleset id
+      ErrorLevel: 'HighIssueCount'
+      ErrorThreshold: '0'
+      ArtifactDestinationName: $(checkerOutput)
+
+  - task: PublishBuildArtifacts@1
+    displayName: Publish managed solution artifact
+    inputs:
+      PathtoPublish: $(Build.ArtifactStagingDirectory)
+      ArtifactName: solution

@@ -1,0 +1,16 @@
+{
+  "$comment": "Deployment settings applied on solution import via --settings-file (PowerPlatformImportSolution UseDeploymentSettingsFile). This is the 'Set Connection Variables' concern that belongs in pipelines, not the app. Generate a real template with: pac solution create-settings --solution-zip <zip> --settings-file deployment-settings.uat.json, then fill in the target-environment values. Duplicate per environment (deployment-settings.prod.json, etc.).",
+  "EnvironmentVariables": [
+    {
+      "SchemaName": "new_ExampleApiBaseUrl",
+      "Value": "https://uat-api.example.com"
+    }
+  ],
+  "ConnectionReferences": [
+    {
+      "LogicalName": "new_sharedcommondataserviceforapps_ExampleConn",
+      "ConnectionId": "",
+      "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+    }
+  ]
+}

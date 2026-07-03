@@ -1,0 +1,64 @@
+# Scheduled configuration/reference data snapshot - the scheduled twin of the Data
+# page's export.
+#
+# Exports the tables named in config/data-schema.xml to a dated data.zip and
+# publishes it as a retained build artifact, giving you a point-in-time snapshot of
+# configuration/reference data for DR and drift tracking. This complements (does not
+# replace) system backups: it captures the specific config rows that are painful to
+# rebuild, in a portable form you can re-import to any environment.
+#
+# Prerequisite: a schema file at config/data-schema.xml - see config/README-schema.md.
+#
+# Which environment: set `environmentUrl` in the bound pp-env-* variable group.
+
+trigger: none
+
+schedules:
+  - cron: "0 4 * * *"           # daily 04:00 UTC
+    displayName: Daily config data snapshot
+    branches:
+      include: [main]
+    always: true
+
+variables:
+  - group: pp-common
+  - group: pp-env-prod
+  - name: schemaFile
+    value: '$(Build.SourcesDirectory)/pipelines/config/data-schema.xml'
+  - name: dataFile
+    value: '$(Build.ArtifactStagingDirectory)/data-$(Build.BuildNumber).zip'
+
+pool:
+  vmImage: windows-latest
+
+steps:
+  - checkout: self              # brings the schema file onto the agent
+
+  - task: PowerPlatformToolInstaller@2
+    displayName: Install Power Platform CLI
+
+  - task: PowerShell@2
+    displayName: Verify schema file is present
+    inputs:
+      targetType: inline
+      script: |
+        if (-not (Test-Path "$(schemaFile)")) {
+          Write-Host "##vso[task.logissue type=error]Schema file not found at $(schemaFile). See pipelines/config/README-schema.md."
+          exit 1
+        }
+
+  - task: PowerPlatformExportData@2
+    displayName: Export configuration data
+    inputs:
+      authenticationType: PowerPlatformSPN
+      PowerPlatformSPN: $(ppSpnServiceConnection)
+      Environment: $(environmentUrl)
+      SchemaFile: $(schemaFile)
+      DataFile: $(dataFile)
+      Overwrite: true
+
+  - task: PublishBuildArtifacts@1
+    displayName: Publish data snapshot
+    inputs:
+      PathtoPublish: $(Build.ArtifactStagingDirectory)
+      ArtifactName: data-snapshot

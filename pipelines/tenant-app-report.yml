@@ -1,0 +1,80 @@
+# Tenant app-matrix report - the scheduled twin of the Reports page.
+#
+# Lists every environment, then the application packages in each, and publishes a
+# single CSV as a build artifact so you get a weekly, diffable inventory without
+# anyone opening the Workbench. Uses pac directly (via the tool installer) so it is
+# not limited to a single Build Tools task.
+
+trigger: none
+
+schedules:
+  - cron: "0 5 * * 1"            # Mondays 05:00 UTC
+    displayName: Weekly tenant app report
+    branches:
+      include: [main]
+    always: true
+
+variables:
+  - group: pp-common
+  # Service-principal credentials for raw pac auth. This report calls pac verbs that
+  # have no dedicated Build Tools task, so it authenticates pac directly rather than
+  # through a service connection. Put these in a variable group, with ppClientSecret
+  # marked secret. They are the same SP used by pac admin create-service-principal.
+  - group: pp-spn                 # ppTenantId, ppClientId, ppClientSecret (secret)
+  - name: reportPath
+    value: '$(Build.ArtifactStagingDirectory)/env-apps.csv'
+
+pool:
+  vmImage: windows-latest
+
+steps:
+  - task: PowerPlatformToolInstaller@2
+    displayName: Install Power Platform CLI
+
+  - task: PowerShell@2
+    displayName: Build environment x app CSV
+    env:
+      PP_CLIENT_SECRET: $(ppClientSecret)     # keep the secret out of the command line
+    inputs:
+      targetType: inline
+      script: |
+        $ErrorActionPreference = 'Stop'
+        pac auth create --applicationId "$(ppClientId)" `
+          --clientSecret "$env:PP_CLIENT_SECRET" `
+          --tenant "$(ppTenantId)"
+        if ($LASTEXITCODE -ne 0) { throw "pac auth create failed with exit code $LASTEXITCODE" }
+
+        $envJson = pac admin list --json | Out-String
+        $envs = $envJson | ConvertFrom-Json
+
+        $rows = New-Object System.Collections.Generic.List[object]
+        foreach ($e in $envs) {
+          $envId = $e.EnvironmentId
+          if (-not $envId) { $envId = $e.Id }
+          $outFile = Join-Path $env:AGENT_TEMPDIRECTORY ("apps_{0}.json" -f ([guid]::NewGuid().ToString('N')))
+          pac application list --environment $envId --installState Installed --output $outFile 2>$null
+          if (Test-Path $outFile) {
+            $apps = (Get-Content $outFile -Raw | ConvertFrom-Json)
+            $list = if ($apps.applications) { $apps.applications } elseif ($apps.value) { $apps.value } else { $apps }
+            foreach ($a in $list) {
+              $rows.Add([pscustomobject]@{
+                EnvironmentName = $e.DisplayName
+                EnvironmentId   = $envId
+                AppUniqueName   = $a.UniqueName
+                AppFriendlyName = $a.FriendlyName
+                Version         = $a.Version
+                InstallState    = 'Installed'
+              })
+            }
+            Remove-Item $outFile -Force -ErrorAction SilentlyContinue
+          }
+        }
+
+        $rows | Export-Csv -Path "$(reportPath)" -NoTypeInformation -Encoding UTF8
+        Write-Host "Wrote $($rows.Count) rows to $(reportPath)"
+
+  - task: PublishBuildArtifacts@1
+    displayName: Publish app-matrix CSV
+    inputs:
+      PathtoPublish: $(Build.ArtifactStagingDirectory)
+      ArtifactName: app-report

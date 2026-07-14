@@ -25,6 +25,9 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="ModelUtil path" />
@@ -41,7 +44,19 @@
 
             <CheckBox Grid.Row="4" Grid.Column="1" Margin="0,0,0,12" Content="Use service principal for Power Platform API fallback" IsChecked="{Binding UseServicePrincipal}" />
 
-            <WrapPanel Grid.Row="5" Grid.Column="1">
+            <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="NuGet feed URL" />
+            <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding NuGetFeedUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="Azure DevOps artifacts feed for F&amp;O update NuGets (F&amp;O Tools page default)" />
+
+            <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" Text="packages.config" />
+            <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding PackagesConfigPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="Pipeline packages.config to bump after pushing update NuGets" />
+
+            <TextBlock Grid.Row="7" Grid.Column="0" VerticalAlignment="Center" Text="Bootstrap folder" />
+            <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding BootstrapScriptFolder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="Bootstrap-UnifiedDev kit folder; blank uses the copy bundled with the app" />
+
+            <WrapPanel Grid.Row="8" Grid.Column="1">
                 <Button Content="Load" Command="{Binding LoadCommand}" />
                 <Button Content="Save" Command="{Binding SaveCommand}" />
             </WrapPanel>

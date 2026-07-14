@@ -10,7 +10,9 @@ using PPACWorkbench.Core.Applications;
 using PPACWorkbench.Core.Catalog;
 using PPACWorkbench.Core.Data;
 using PPACWorkbench.Core.EnvironmentInventory;
+using PPACWorkbench.Core.FinOps;
 using PPACWorkbench.Core.Governance;
+using PPACWorkbench.Core.Lookup;
 using PPACWorkbench.Core.Packages;
 using PPACWorkbench.Core.PowerPages;
 using PPACWorkbench.Core.Reports;
@@ -46,17 +48,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var historyStore = new RunHistoryStore(historyPath);
         var settingsStore = SettingsStore.CreateDefault();
 
+        var powerShellRunner = new PowerShellRunner();
         var authViewModel = new AuthViewModel(runner, session, historyStore, new PacAuthProfileService(runner), environmentService);
-        var unifiedPackagesViewModel = new UnifiedPackagesViewModel(new UnifiedPackageService(runner), session, historyStore);
+        var unifiedPackagesViewModel = new UnifiedPackagesViewModel(new UnifiedPackageService(runner), new DeployPreflightService(runner), session, historyStore);
+        var finOpsToolsViewModel = new FinOpsToolsViewModel(new NuGetFeedService(runner), new UnifiedDevEnvironmentService(powerShellRunner), new DevBoxBootstrapService(runner), session, historyStore);
         var settingsViewModel = new SettingsViewModel(settingsStore);
 
-        // Persisted settings are the deploy page's defaults: applied on startup load and on every save.
+        // Persisted settings are these pages' defaults: applied on startup load and on every save.
         settingsViewModel.SettingsChanged += unifiedPackagesViewModel.ApplySettings;
+        settingsViewModel.SettingsChanged += finOpsToolsViewModel.ApplySettings;
 
         Sections =
         [
             new NavigationItem("Auth", authViewModel),
-            new NavigationItem("Environments", new EnvironmentsViewModel(environmentService, session)),
+            new NavigationItem("Environments", new EnvironmentsViewModel(environmentService, new EnvironmentStateService(powerShellRunner), EnvironmentAnnotationStore.CreateDefault(), new CsvReportService(), session)),
             new NavigationItem("Environment Ops", new EnvironmentOpsViewModel(new EnvironmentLifecycleService(runner), session, historyStore)),
             new NavigationItem("Apps", new AppsViewModel(new ApplicationService(runner), session, historyStore)),
             new NavigationItem("Solutions", new SolutionsViewModel(new SolutionService(runner), session, historyStore)),
@@ -65,6 +70,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             new NavigationItem("Power Pages", new PowerPagesViewModel(new PowerPagesService(runner), session, historyStore)),
             new NavigationItem("Catalog", new CatalogViewModel(new CatalogService(runner), session, historyStore)),
             new NavigationItem("Governance", new GovernanceViewModel(new GovernanceService(new PowerShellRunner()), new OrgSettingsService(runner), session, historyStore)),
+            new NavigationItem("GUID Lookup", new GuidLookupViewModel(new GuidLookupService(runner), session, historyStore)),
+            new NavigationItem("F&O Tools", finOpsToolsViewModel),
             new NavigationItem("Reports", new ReportsViewModel(environmentService, new ApplicationService(runner), new CsvReportService(), session, historyStore)),
             new NavigationItem("Run History", new RunHistoryViewModel(historyStore)),
             new NavigationItem("Settings", settingsViewModel)

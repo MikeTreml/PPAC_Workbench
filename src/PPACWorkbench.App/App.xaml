@@ -35,6 +35,12 @@
         <DataTemplate DataType="{x:Type vm:GovernanceViewModel}">
             <views:GovernanceView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:GuidLookupViewModel}">
+            <views:GuidLookupView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:FinOpsToolsViewModel}">
+            <views:FinOpsToolsView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:ReportsViewModel}">
             <views:ReportsView />
         </DataTemplate>

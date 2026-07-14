@@ -1,0 +1,170 @@
+{
+  "scriptVersion": "1.0.0",
+  "visualStudio": {
+    "edition": "Community",
+    "version": "2022",
+    "bootstrapperUrls": {
+      "Community": "https://aka.ms/vs/17/release/vs_community.exe",
+      "Professional": "https://aka.ms/vs/17/release/vs_professional.exe",
+      "Enterprise": "https://aka.ms/vs/17/release/vs_enterprise.exe"
+    },
+    "workloads": [
+      "Microsoft.VisualStudio.Workload.ManagedDesktop",
+      "Microsoft.VisualStudio.Workload.NetWeb"
+    ],
+    "components": [
+      "Microsoft.VisualStudio.Component.ModelingSDK",
+      "Microsoft.VisualStudio.Component.SQL.LocalDB.Runtime",
+      "Microsoft.VisualStudio.Component.DslTools",
+      "Microsoft.NetCore.Component.SDK"
+    ],
+    "optionalComponents": [
+      "Microsoft.VisualStudio.Component.DGMLEditor"
+    ]
+  },
+  "vsExtensions": {
+    "powerPlatformTools": {
+      "name": "Power Platform Tools for Visual Studio 2022",
+      "marketplaceId": "microsoft-IsvExpTools.PowerPlatformToolsVS2022",
+      "downloadUrl": "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/microsoft-IsvExpTools/vsextensions/PowerPlatformToolsVS2022/latest/vspackage",
+      "fileName": "PowerPlatformToolsVS2022.vsix",
+      "postInstallNote": "Requires interactive Dataverse connection via Tools > Connect to Dataverse. F&O extension and report tools are downloaded automatically after connection."
+    }
+  },
+  "localDB": {
+    "instanceName": "MSSQLLocalDB",
+    "connectionString": "(LocalDB)\\MSSQLLocalDB"
+  },
+  "paths": {
+    "customMetadata": "C:\\Customizations",
+    "dynamics365Assets": "%LOCALAPPDATA%\\Microsoft\\Dynamics365",
+    "runtimeSymLinks": "%LOCALAPPDATA%\\Microsoft\\Dynamics365\\RuntimeSymLinks",
+    "xppConfig": "%LOCALAPPDATA%\\Microsoft\\Dynamics365\\XPPConfig",
+    "stagingDir": "%TEMP%\\UnifiedDevBootstrap",
+    "logDir": "C:\\Temp"
+  },
+  "pacCli": {
+    "wingetId": "Microsoft.PowerAppsCLI",
+    "msiUrl": "https://aka.ms/PowerAppsCLI",
+    "dotnetToolId": "Microsoft.PowerApps.CLI.Tool",
+    "installDir": "%LOCALAPPDATA%\\Microsoft\\PowerAppsCli",
+    "authProfileName": "BootstrapEnv",
+    "authMethods": ["Interactive", "DeviceCode", "ServicePrincipal"]
+  },
+  "dotnetSdk": {
+    "majorVersion": 10,
+    "wingetId": "Microsoft.DotNet.SDK.10",
+    "directDownloadUrl": "https://aka.ms/dotnet/10.0/dotnet-sdk-win-x64.exe",
+    "installerFileName": "dotnet-sdk-10-win-x64.exe",
+    "minimumVersion": "10.0.0"
+  },
+  "tools": {
+    "sevenZip": {
+      "install": true,
+      "wingetId": "7zip.7zip",
+      "fallbackUrl": "https://www.7-zip.org/a/7z2301-x64.exe",
+      "installPath": "C:\\Program Files\\7-Zip\\7z.exe"
+    }
+  },
+  "connectivityCheckUrls": [
+    "https://visualstudio.microsoft.com",
+    "https://marketplace.visualstudio.com",
+    "https://learn.microsoft.com"
+  ],
+  "diskSpace": {
+    "minimumGB": 16,
+    "recommendedGB": 30
+  },
+  "powerPlatformEnvironment": {
+    "adminModuleName": "Microsoft.PowerApps.Administration.PowerShell",
+    "adminEndpoint": "prod",
+    "defaultSku": "Sandbox",
+    "defaultLocation": "unitedstates",
+    "defaultTimeoutMinutes": 300,
+    "pollIntervalSeconds": 60,
+    "displayNameMaxLength": 18,
+    "templateMap": {
+      "Dynamics 365 Finance": "D365_FinOps_Finance",
+      "Dynamics 365 Supply Chain Management": "D365_FinOps_SCM",
+      "Dynamics 365 Project Operations": "D365_FinOps_ProjOps",
+      "Dynamics 365 Commerce (Trials only)": "D365_FinOps_Commerce"
+    },
+    "commonLocations": ["unitedstates","canada","europe","asia","australia","japan","india","unitedkingdom","france","germany","switzerland","southamerica"]
+  },
+  "userPrompts": {
+    "environmentMode": {
+      "prompt": "Do you already have a Dataverse environment, or do you need to create a new one?",
+      "choices": ["Existing", "CreateNew"],
+      "default": "Existing"
+    },
+    "ppTemplate": {
+      "prompt": "Which Dynamics 365 template should the new environment use?",
+      "choices": ["Dynamics 365 Finance", "Dynamics 365 Supply Chain Management", "Dynamics 365 Project Operations", "Dynamics 365 Commerce (Trials only)"],
+      "default": "Dynamics 365 Finance"
+    },
+    "ppDisplayName": {
+      "prompt": "Display name for the new environment (max 18 characters, must be globally unique)",
+      "default": "",
+      "required": true,
+      "validation": "^.{1,18}$",
+      "validationMessage": "Display name must be 1-18 characters"
+    },
+    "ppLocation": {
+      "prompt": "Geographic location for the new environment (e.g. unitedstates, europe, canada, asia, australia)",
+      "default": "unitedstates"
+    },
+    "ppRegion": {
+      "prompt": "Azure region within the location (e.g. eastus, westeurope -- leave blank for default)",
+      "default": ""
+    },
+    "ppDemoData": {
+      "prompt": "Include demo data in the new environment?",
+      "choices": ["Yes", "No"],
+      "default": "No"
+    },
+    "ppTimeoutMinutes": {
+      "prompt": "Provisioning timeout in minutes (F&O environments typically take 60-360 min)?",
+      "default": "300",
+      "validation": "^[1-9]\\d*$",
+      "validationMessage": "Must be a positive number"
+    },
+    "dataverseUrl": {
+      "prompt": "Dataverse environment URL (required - e.g. https://yourorg.crm.dynamics.com)",
+      "default": "",
+      "required": true,
+      "validation": "^https://.+\\.dynamics\\.com/?$"
+    },
+    "vsEdition": {
+      "prompt": "Which Visual Studio 2022 edition? Community is free; Professional/Enterprise require a license.",
+      "choices": ["Community", "Professional", "Enterprise"],
+      "default": "Community"
+    },
+    "customMetadataPath": {
+      "prompt": "Where should your custom X++ metadata folder be created?",
+      "default": "C:\\Customizations"
+    },
+    "crossRefDBServer": {
+      "prompt": "Cross-reference database server ((LocalDB)\\MSSQLLocalDB for LocalDB or localhost for SQL Server)?",
+      "default": "(LocalDB)\\MSSQLLocalDB"
+    },
+    "installDGML": {
+      "prompt": "Install optional DGML Editor component for dependency graphs?",
+      "choices": ["Yes", "No"],
+      "default": "Yes"
+    },
+    "installSevenZip": {
+      "prompt": "Install 7-Zip (recommended for fast extraction of metadata archives)?",
+      "choices": ["Yes", "No"],
+      "default": "Yes"
+    },
+    "authMethod": {
+      "prompt": "PAC CLI authentication method (Interactive=browser popup, DeviceCode=headless/remote, ServicePrincipal=automation)?",
+      "choices": ["Interactive", "DeviceCode", "ServicePrincipal"],
+      "default": "Interactive"
+    },
+    "proxyServer": {
+      "prompt": "Proxy server URL (leave blank if none)?",
+      "default": ""
+    }
+  }
+}

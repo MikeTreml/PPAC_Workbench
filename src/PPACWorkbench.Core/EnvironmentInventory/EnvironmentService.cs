@@ -5,9 +5,14 @@ namespace PPACWorkbench.Core.EnvironmentInventory;
 
 public sealed class EnvironmentService(ICommandRunner runner)
 {
-    public async Task<IReadOnlyList<EnvironmentRecord>> ListAsync(CancellationToken cancellationToken)
+    public Task<IReadOnlyList<EnvironmentRecord>> ListAsync(CancellationToken cancellationToken) =>
+        ListAsync(null, cancellationToken);
+
+    public async Task<IReadOnlyList<EnvironmentRecord>> ListAsync(
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
     {
-        var result = await runner.RunAsync("pac", ["admin", "list", "--json"], null, cancellationToken);
+        var result = await runner.RunAsync("pac", ["admin", "list", "--json"], null, progress, cancellationToken);
         if (result.IndicatesFailure)
         {
             throw result.CreateFailureException();
@@ -45,7 +50,8 @@ public sealed class EnvironmentService(ICommandRunner runner)
                 ReadFirstString(item, "DisplayName", "FriendlyName", "Name"),
                 ReadFirstString(item, "EnvironmentUrl", "Url"),
                 ReadFirstString(item, "Type", "EnvironmentType"),
-                ReadFirstString(item, "Region", "Location")));
+                ReadFirstString(item, "Region", "Location"),
+                ReadFirstString(item, "OrganizationId")));
         }
 
         return rows

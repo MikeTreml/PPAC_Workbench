@@ -39,7 +39,7 @@ public sealed partial class WorkbenchSession : ObservableObject
     public async Task<int> RefreshEnvironmentsAsync(EnvironmentService environmentService, CancellationToken cancellationToken)
     {
         AppendLog("> pac admin list --json");
-        var rows = await environmentService.ListAsync(cancellationToken);
+        var rows = await environmentService.ListAsync(new Progress<string>(AppendLog), cancellationToken);
 
         var previousId = SelectedEnvironment?.EnvironmentId;
         Environments.Clear();

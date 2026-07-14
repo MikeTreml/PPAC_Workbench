@@ -25,6 +25,15 @@ public sealed partial class SettingsViewModel(SettingsStore settingsStore) : Vie
     [ObservableProperty]
     private bool useServicePrincipal;
 
+    [ObservableProperty]
+    private string nuGetFeedUrl = "";
+
+    [ObservableProperty]
+    private string packagesConfigPath = "";
+
+    [ObservableProperty]
+    private string bootstrapScriptFolder = "";
+
     [RelayCommand]
     private async Task LoadAsync()
     {
@@ -37,6 +46,9 @@ public sealed partial class SettingsViewModel(SettingsStore settingsStore) : Vie
             TenantId = settings.TenantId ?? "";
             ClientId = settings.ClientId ?? "";
             UseServicePrincipal = settings.UseServicePrincipal;
+            NuGetFeedUrl = settings.NuGetFeedUrl ?? "";
+            PackagesConfigPath = settings.PackagesConfigPath ?? "";
+            BootstrapScriptFolder = settings.BootstrapScriptFolder ?? "";
             Status = "Settings loaded";
             SettingsChanged?.Invoke(settings);
         }
@@ -62,7 +74,10 @@ public sealed partial class SettingsViewModel(SettingsStore settingsStore) : Vie
                 UnifiedOutputPath = UnifiedOutputPath,
                 TenantId = string.IsNullOrWhiteSpace(TenantId) ? null : TenantId,
                 ClientId = string.IsNullOrWhiteSpace(ClientId) ? null : ClientId,
-                UseServicePrincipal = UseServicePrincipal
+                UseServicePrincipal = UseServicePrincipal,
+                NuGetFeedUrl = string.IsNullOrWhiteSpace(NuGetFeedUrl) ? null : NuGetFeedUrl,
+                PackagesConfigPath = string.IsNullOrWhiteSpace(PackagesConfigPath) ? null : PackagesConfigPath,
+                BootstrapScriptFolder = string.IsNullOrWhiteSpace(BootstrapScriptFolder) ? null : BootstrapScriptFolder
             };
             await settingsStore.SaveAsync(settings, CancellationToken.None);
             Status = "Settings saved";

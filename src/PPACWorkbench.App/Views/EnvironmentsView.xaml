@@ -11,26 +11,54 @@
 
         <StackPanel Grid.Row="0">
             <TextBlock Text="Environments" FontSize="22" FontWeight="SemiBold" />
-            <TextBlock Margin="0,4,0,16" Text="Load environments from PAC and choose the active target for app, package, governance, and report workflows." />
+            <TextBlock Margin="0,4,0,16" Text="Load environments from PAC and choose the active target. Check States adds provisioning state. F&amp;O URL, Note, and Assigned User are yours to edit - type a value and click away and it auto-saves per environment id (no PAC call returns the F&amp;O URL, so enter it by hand). Export Markdown for a shareable grid." />
         </StackPanel>
 
         <WrapPanel Grid.Row="1">
             <Button Content="Refresh" Command="{Binding RefreshCommand}" />
+            <Button Content="Check States" Command="{Binding CheckStatesCommand}"
+                    ToolTip="Loads provisioning state via Get-AdminPowerAppEnvironment (useful while a UDE is provisioning)" />
+            <Button Content="Export Markdown" Command="{Binding ExportMarkdownCommand}"
+                    ToolTip="Saves the grid as a Markdown table (.md)" />
         </WrapPanel>
 
         <DataGrid Grid.Row="2"
-                  ItemsSource="{Binding Environments}"
-                  SelectedItem="{Binding Session.SelectedEnvironment, Mode=TwoWay}"
+                  ItemsSource="{Binding Rows}"
+                  SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                   AutoGenerateColumns="False"
-                  IsReadOnly="True"
+                  IsReadOnly="False"
                   CanUserAddRows="False"
                   Margin="0,8,0,8">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Display Name" Binding="{Binding DisplayName}" Width="2*" />
-                <DataGridTextColumn Header="Environment Id" Binding="{Binding EnvironmentId}" Width="2*" />
-                <DataGridTextColumn Header="URL" Binding="{Binding EnvironmentUrl}" Width="3*" />
-                <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="*" />
-                <DataGridTextColumn Header="Region" Binding="{Binding Region}" Width="*" />
+                <DataGridTextColumn Header="Display Name" Binding="{Binding DisplayName}" Width="2*" IsReadOnly="True" />
+                <DataGridTextColumn Header="Environment Id" Binding="{Binding EnvironmentId}" Width="2*" IsReadOnly="True" />
+                <DataGridTextColumn Header="Dataverse URL" Binding="{Binding DataverseUrl}" Width="3*" IsReadOnly="True" />
+                <DataGridTemplateColumn Header="F&amp;O URL" Width="3*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBox Text="{Binding FinOpsUrl, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                     BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="*" IsReadOnly="True" />
+                <DataGridTextColumn Header="State" Binding="{Binding State}" Width="*" IsReadOnly="True" />
+                <DataGridTemplateColumn Header="Note" Width="2*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBox Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                     BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Assigned User" Width="2*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBox Text="{Binding AssignedUser, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                     BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
             </DataGrid.Columns>
         </DataGrid>
 

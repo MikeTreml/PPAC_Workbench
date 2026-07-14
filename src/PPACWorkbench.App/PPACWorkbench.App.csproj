@@ -8,6 +8,13 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Bundled Bootstrap-UnifiedDev kit (F&O dev box setup); the F&O Tools page launches it from the output folder. -->
+    <Content Include="..\..\tools\Bootstrap-UnifiedDev\**"
+             Link="Bootstrap-UnifiedDev\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>

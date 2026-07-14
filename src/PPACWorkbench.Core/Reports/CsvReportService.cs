@@ -38,6 +38,37 @@ public sealed class CsvReportService
         return builder.ToString();
     }
 
+    /// <summary>Renders the environment inventory (with F&amp;O URL, state, and annotations) as a Markdown grid.</summary>
+    public string WriteEnvironmentsMarkdown(IReadOnlyList<EnvironmentExportRow> rows)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("| Display Name | Environment ID | Dataverse URL | F&O URL | Type | State | Note | Assigned User |");
+        builder.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- |");
+
+        foreach (var row in rows.OrderBy(row => row.DisplayName, StringComparer.OrdinalIgnoreCase))
+        {
+            builder.Append("| ")
+                .Append(Md(row.DisplayName)).Append(" | ")
+                .Append(Md(row.EnvironmentId)).Append(" | ")
+                .Append(Md(row.DataverseUrl)).Append(" | ")
+                .Append(Md(row.FinOpsUrl)).Append(" | ")
+                .Append(Md(row.Type)).Append(" | ")
+                .Append(Md(row.State)).Append(" | ")
+                .Append(Md(row.Note)).Append(" | ")
+                .Append(Md(row.AssignedUser)).AppendLine(" |");
+        }
+
+        return builder.ToString();
+    }
+
+    private static string Md(string? value) =>
+        (value ?? string.Empty)
+            .Replace("|", "\\|")
+            .Replace("\r\n", " ")
+            .Replace("\n", " ")
+            .Replace("\r", " ")
+            .Trim();
+
     private static string Escape(string? value)
     {
         value ??= string.Empty;

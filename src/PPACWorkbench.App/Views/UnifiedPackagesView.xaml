@@ -10,7 +10,11 @@
 
         <StackPanel Grid.Row="0">
             <TextBlock Text="Unified Packages" FontSize="22" FontWeight="SemiBold" />
-            <TextBlock Margin="0,4,0,16" Text="Convert an AX deployable runtime ZIP to a unified package and deploy TemplatePackage.dll through PAC to the environment selected in the header." />
+            <TextBlock Margin="0,4,0,8" Text="Convert an AX deployable runtime ZIP to a unified package and deploy TemplatePackage.dll through PAC to the environment selected in the header." />
+            <WrapPanel>
+                <Button Content="Preflight Check" Command="{Binding PreflightCommand}"
+                        ToolTip="Verifies connection, org access, and your security roles in the target environment before a deploy (pac org who + role query)" />
+            </WrapPanel>
         </StackPanel>
 
         <Grid Grid.Row="1" MaxWidth="820" HorizontalAlignment="Left">
@@ -20,6 +24,12 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -40,6 +50,28 @@
             <CheckBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,12" Content="Clean output folder after successful deployment" IsChecked="{Binding CleanOutputAfterSuccess}" />
 
             <Button Grid.Row="4" Grid.Column="1" Width="180" HorizontalAlignment="Left" Content="Convert and Deploy" Command="{Binding ConvertAndDeployCommand}" />
+
+            <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,20,0,12">
+                <TextBlock FontWeight="SemiBold" Text="Deploy an existing unified package DLL" />
+                <TextBlock Margin="0,4,0,0" Text="Skip conversion and deploy a previously converted unified package DLL through PAC to the environment selected in the header." />
+            </StackPanel>
+
+            <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" Text="Package DLL" />
+            <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding PackageDllPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Grid.Row="6" Grid.Column="2" Content="Browse" Command="{Binding BrowseDllCommand}" />
+
+            <Button Grid.Row="7" Grid.Column="1" Width="180" HorizontalAlignment="Left" Content="Deploy DLL" Command="{Binding DeployDllCommand}" />
+
+            <StackPanel Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,20,0,12">
+                <TextBlock FontWeight="SemiBold" Text="Deploy from build artifact ZIP" />
+                <TextBlock Margin="0,4,0,0" Text="Select a unified package artifact ZIP (e.g. the PPACDeployablePackage artifact downloaded from Azure DevOps). It is extracted to a temp folder and TemplatePackage.dll is deployed with its content files intact." />
+            </StackPanel>
+
+            <TextBlock Grid.Row="9" Grid.Column="0" VerticalAlignment="Center" Text="Artifact ZIP" />
+            <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding ArtifactZipPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Grid.Row="9" Grid.Column="2" Content="Browse" Command="{Binding BrowseArtifactZipCommand}" />
+
+            <Button Grid.Row="10" Grid.Column="1" Width="180" HorizontalAlignment="Left" Content="Deploy Artifact" Command="{Binding DeployArtifactCommand}" />
         </Grid>
 
         <TextBlock Grid.Row="2" FontWeight="SemiBold" Text="{Binding Status}" />
